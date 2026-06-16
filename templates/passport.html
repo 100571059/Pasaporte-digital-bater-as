@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pasaporte digital de batería</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body class="passport-page">
+    {% set battery = passport.battery %}
+    {% set first = passport.first_life_summary %}
+    {% set latest_event = first.latest_event %}
+    {% set latest_soh = first.latest_soh %}
+    {% set decision = passport.decision %}
+    {% set sustainability = passport.sustainability %}
+    {% set economic = passport.economic_selection %}
+
+    <header class="passport-header">
+        <div class="passport-header-inner">
+            <p class="eyebrow">Pasaporte digital de batería · Prototipo académico</p>
+            <h1>{{ battery.name }}</h1>
+            <p>{{ battery.manufacturer }} · {{ battery.model }} · ID {{ battery.id }}</p>
+        </div>
+    </header>
+
+    <main class="passport-container">
+        <section class="passport-grid">
+            <div class="passport-kpi">
+                <span>SoH más reciente</span>
+                <strong>{% if latest_soh %}{{ "%.2f"|format(latest_soh.soh_percent) }} %{% else %}Pendiente{% endif %}</strong>
+            </div>
+            <div class="passport-kpi">
+                <span>Ciclos registrados</span>
+                <strong>{% if latest_event and latest_event.cycle_count is not none %}{{ latest_event.cycle_count }}{% else %}Pendiente{% endif %}</strong>
+            </div>
+            <div class="passport-kpi">
+                <span>Decisión final</span>
+                <strong>{{ passport.decision_label }}</strong>
+            </div>
+        </section>
+
+        <section class="passport-section">
+            <h2>1. Identificación de la batería</h2>
+            <table class="passport-table">
+                <tbody>
+                    <tr><th>ID de batería</th><td>{{ battery.id }}</td></tr>
+                    <tr><th>Nombre</th><td>{{ battery.name }}</td></tr>
+                    <tr><th>Fabricante/proveedor</th><td>{{ battery.manufacturer }}</td></tr>
+                    <tr><th>Modelo/tipo</th><td>{{ battery.model }}</td></tr>
+                    <tr><th>Química</th><td>{{ battery.chemistry }}</td></tr>
+                    <tr><th>Capacidad nominal</th><td>{{ battery.nominal_capacity_kwh }} kWh</td></tr>
+                    <tr><th>Capacidad útil de referencia</th><td>{{ battery.useful_capacity_kwh }} kWh</td></tr>
+                    <tr><th>Tensión nominal</th><td>{% if battery.nominal_voltage_v %}{{ battery.nominal_voltage_v }} V{% else %}No indicada{% endif %}</td></tr>
+                    <tr><th>Peso aproximado</th><td>{% if battery.weight_kg %}{{ battery.weight_kg }} kg{% else %}No indicado{% endif %}</td></tr>
+                    <tr><th>País de fabricación</th><td>{{ battery.manufacturing_country or "No indicado" }}</td></tr>
+                    <tr><th>Estado interno</th><td>{{ battery.status }}</td></tr>
+                </tbody>
+            </table>
+        </section>
+
+        <section class="passport-section">
+            <h2>2. Primera vida y estado de salud</h2>
+            <table class="passport-table">
+                <tbody>
+                    <tr><th>Total de registros de uso</th><td>{{ first.total_events }}</td></tr>
+                    <tr><th>Fecha del último registro</th><td>{% if latest_event %}{{ latest_event.event_date }}{% else %}Sin registros{% endif %}</td></tr>
+                    <tr><th>Ciclos acumulados</th><td>{% if latest_event and latest_event.cycle_count is not none %}{{ latest_event.cycle_count }}{% else %}No indicado{% endif %}</td></tr>
+                    <tr><th>SoH más reciente</th><td>{% if latest_soh %}{{ "%.2f"|format(latest_soh.soh_percent) }} %{% else %}No calculado{% endif %}</td></tr>
+                    <tr><th>Método de SoH</th><td>{% if latest_soh %}{{ latest_soh.method }}{% else %}No indicado{% endif %}</td></tr>
+                    <tr><th>Temperatura media último registro</th><td>{% if latest_event and latest_event.temperature_c is not none %}{{ latest_event.temperature_c }} ºC{% else %}No indicada{% endif %}</td></tr>
+                    <tr><th>DoD último registro</th><td>{% if latest_event and latest_event.dod_percent is not none %}{{ latest_event.dod_percent }} %{% else %}No indicado{% endif %}</td></tr>
+                </tbody>
+            </table>
+        </section>
+
+        <section class="passport-section">
+            <h2>3. Incidencias relevantes</h2>
+            {% if first.incidents and first.incidents|length > 0 %}
+                <table class="passport-table">
+                    <thead>
+                        <tr><th>Fecha</th><th>Tipo</th><th>Severidad</th><th>Estado</th><th>Descripción</th></tr>
+                    </thead>
+                    <tbody>
+                        {% for incident in first.incidents %}
+                        <tr>
+                            <td>{{ incident.incident_date }}</td>
+                            <td>{{ incident.incident_type }}</td>
+                            <td>{{ incident.severity }}</td>
+                            <td>{% if incident.resolved == 1 %}Resuelta{% else %}No resuelta{% endif %}</td>
+                            <td>{{ incident.description or "-" }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            {% else %}
+                <p class="muted">No hay incidencias registradas para esta batería.</p>
+            {% endif %}
+        </section>
+
+        <section class="passport-section">
+            <h2>4. Decisión técnica y verificación económica</h2>
+            <table class="passport-table">
+                <tbody>
+                    <tr><th>Decisión técnica / final</th><td>{{ passport.decision_label }}</td></tr>
+                    <tr><th>Nivel de riesgo</th><td>{% if decision %}{{ decision.risk_level }}{% else %}Pendiente{% endif %}</td></tr>
+                    <tr><th>Regla aplicada</th><td>{% if decision %}{{ decision.rule_applied }}{% else %}Pendiente{% endif %}</td></tr>
+                    <tr><th>Motivo técnico</th><td>{% if decision %}{{ decision.reason }}{% else %}Todavía no se ha ejecutado el motor de decisión.{% endif %}</td></tr>
+                    <tr><th>Verificación económica</th><td>{% if decision %}{{ decision.economic_check }}{% else %}Pendiente{% endif %}</td></tr>
+                    <tr><th>Ruta económica seleccionada</th><td>{% if economic %}{{ economic.route_label }}{% else %}Pendiente{% endif %}</td></tr>
+                    <tr><th>Beneficio neto ruta seleccionada</th><td>{% if economic %}{{ "%.2f"|format(economic.net_benefit_eur) }} €{% else %}Pendiente{% endif %}</td></tr>
+                    <tr><th>Fecha de decisión</th><td>{% if decision %}{{ decision.decision_date }}{% else %}Pendiente{% endif %}</td></tr>
+                </tbody>
+            </table>
+        </section>
+
+        <section class="passport-section">
+            <h2>5. Materiales críticos</h2>
+            {% if passport.materials and passport.materials|length > 0 %}
+                <table class="passport-table">
+                    <thead><tr><th>Material</th><th>Porcentaje</th><th>Contenido reciclado</th><th>País de origen</th><th>Notas</th></tr></thead>
+                    <tbody>
+                        {% for material in passport.materials %}
+                        <tr>
+                            <td>{{ material.material_name }}</td>
+                            <td>{% if material.material_percentage is not none %}{{ material.material_percentage }} %{% else %}-{% endif %}</td>
+                            <td>{% if material.recycled_content_percentage is not none %}{{ material.recycled_content_percentage }} %{% else %}-{% endif %}</td>
+                            <td>{{ material.origin_country or "-" }}</td>
+                            <td>{{ material.notes or "-" }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            {% else %}
+                <p class="muted">No hay materiales críticos registrados.</p>
+            {% endif %}
+        </section>
+
+        <section class="passport-section">
+            <h2>6. Sostenibilidad y diligencia debida</h2>
+            {% if sustainability %}
+                <table class="passport-table">
+                    <tbody>
+                        <tr><th>Huella de carbono</th><td>{% if sustainability.carbon_footprint_kgco2eq_per_kwh is not none %}{{ sustainability.carbon_footprint_kgco2eq_per_kwh }} kgCO₂eq/kWh{% else %}No indicada{% endif %}</td></tr>
+                        <tr><th>Contenido reciclado total</th><td>{% if sustainability.recycled_content_total_percentage is not none %}{{ sustainability.recycled_content_total_percentage }} %{% else %}No indicado{% endif %}</td></tr>
+                        <tr><th>Informe de diligencia debida</th><td>{% if sustainability.due_diligence_report_url %}<a href="{{ sustainability.due_diligence_report_url }}" target="_blank" rel="noopener">Abrir enlace</a>{% else %}No indicado{% endif %}</td></tr>
+                        <tr><th>Fuente de datos</th><td>{{ sustainability.data_source or "No indicada" }}</td></tr>
+                        <tr><th>Última actualización</th><td>{{ sustainability.last_updated or "No indicada" }}</td></tr>
+                    </tbody>
+                </table>
+            {% else %}
+                <p class="muted">No hay datos de sostenibilidad registrados para esta batería.</p>
+            {% endif %}
+        </section>
+
+        <section class="passport-section">
+            <h2>7. Información del pasaporte</h2>
+            <table class="passport-table">
+                <tbody>
+                    <tr><th>Fecha de generación de esta vista</th><td>{{ passport.generated_at }}</td></tr>
+                    <tr><th>Tipo de pasaporte</th><td>{{ passport.passport_type }}</td></tr>
+                    <tr><th>URL pública</th><td>{% if passport.passport_record %}<a href="{{ passport.passport_record.passport_url }}">{{ passport.passport_record.passport_url }}</a>{% else %}No generada{% endif %}</td></tr>
+                </tbody>
+            </table>
+        </section>
+    </main>
+</body>
+</html>

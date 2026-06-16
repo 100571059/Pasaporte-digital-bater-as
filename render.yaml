@@ -1,0 +1,9 @@
+services:
+  - type: web
+    name: tfm-battery-passport
+    env: python
+    buildCommand: pip install -r requirements.txt && python create_decision_rules_excel.py && python create_economic_assumptions_excel.py
+    startCommand: uvicorn main:app --host 0.0.0.0 --port $PORT
+    envVars:
+      - key: BASE_URL
+        value: https://tfm-battery-passport.onrender.com

@@ -1,0 +1,6 @@
+fastapi
+uvicorn
+openpyxl
+qrcode[pil]
+jinja2
+python-multipart

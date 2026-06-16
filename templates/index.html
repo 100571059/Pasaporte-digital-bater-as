@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Herramienta de trazabilidad de baterías</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <header class="hero">
+        <div>
+            <p class="eyebrow">Prototipo TFM · Interfaz de usuario</p>
+            <h1>Herramienta de trazabilidad digital de baterías</h1>
+            <p>Registra baterías, añade datos de primera vida, calcula SoH, ejecuta la decisión técnica/económica y genera el pasaporte digital con QR.</p>
+        </div>
+        <div class="hero-actions">
+            <a href="/docs" target="_blank" rel="noopener">Abrir Swagger técnico</a>
+        </div>
+    </header>
+
+    <main class="container">
+        <section class="card active-card">
+            <div class="section-title-row">
+                <div>
+                    <p class="step">Paso 0</p>
+                    <h2>Seleccionar batería de trabajo</h2>
+                    <p>Elige la batería activa. Este ID se usará automáticamente en los módulos de uso, incidencias, SoH, decisión y pasaporte.</p>
+                </div>
+                <button class="secondary" onclick="loadBatteriesTable()">Actualizar listado</button>
+            </div>
+
+            <div class="active-selector">
+                <div class="field small-field">
+                    <label for="global_battery_id">ID de batería activa</label>
+                    <input id="global_battery_id" type="number" value="1" min="1" onchange="copyActiveIdToForms()">
+                    <small>Se puede escribir manualmente o seleccionar desde la tabla.</small>
+                </div>
+                <button onclick="copyActiveIdToForms()">Aplicar ID a los formularios</button>
+            </div>
+
+            <div id="batteries_table_container" class="table-container empty-state">
+                Pulsa “Actualizar listado” para ver las baterías registradas.
+            </div>
+        </section>
+
+        <section class="card">
+            <p class="step">Paso 1</p>
+            <h2>Registrar batería</h2>
+            <p>Alta inicial del pack. Los valores de ejemplo están preparados para el caso Nissan LEAF e+ 62 kWh.</p>
+            <div class="grid">
+                <div class="field">
+                    <label for="name">Nombre o identificador de batería</label>
+                    <input id="name" placeholder="Ejemplo: Nissan LEAF e+ Battery Pack" value="Nissan LEAF e+ Battery Pack">
+                    <small>Nombre interno para reconocer la batería en la herramienta.</small>
+                </div>
+                <div class="field">
+                    <label for="manufacturer">Fabricante o proveedor</label>
+                    <input id="manufacturer" placeholder="Ejemplo: Nissan" value="Nissan">
+                    <small>Empresa asociada al pack o caso de estudio.</small>
+                </div>
+                <div class="field">
+                    <label for="model">Modelo/tipo de batería</label>
+                    <input id="model" placeholder="Ejemplo: LEAF e+ 62 kWh" value="LEAF e+ 62 kWh">
+                </div>
+                <div class="field">
+                    <label for="chemistry">Química de la batería</label>
+                    <input id="chemistry" placeholder="Ejemplo: NMC" value="NMC">
+                </div>
+                <div class="field">
+                    <label for="nominal_capacity_kwh">Capacidad nominal bruta (kWh)</label>
+                    <input id="nominal_capacity_kwh" type="number" step="0.01" placeholder="Ejemplo: 62" value="62">
+                </div>
+                <div class="field">
+                    <label for="useful_capacity_kwh">Capacidad útil de referencia (kWh)</label>
+                    <input id="useful_capacity_kwh" type="number" step="0.01" placeholder="Ejemplo: 59" value="59">
+                    <small>Se usa en la estimación económica.</small>
+                </div>
+                <div class="field">
+                    <label for="nominal_voltage_v">Tensión nominal aproximada (V)</label>
+                    <input id="nominal_voltage_v" type="number" step="0.01" placeholder="Ejemplo: 350" value="350">
+                </div>
+                <div class="field">
+                    <label for="weight_kg">Peso aproximado del pack (kg)</label>
+                    <input id="weight_kg" type="number" step="0.01" placeholder="Ejemplo: 430" value="430">
+                </div>
+                <div class="field">
+                    <label for="manufacture_date">Fecha de fabricación</label>
+                    <input id="manufacture_date" type="date" value="2020-01-01">
+                </div>
+                <div class="field">
+                    <label for="manufacturing_country">País de fabricación</label>
+                    <input id="manufacturing_country" placeholder="Ejemplo: Japón" value="Japan">
+                </div>
+            </div>
+            <button onclick="createBattery()">Registrar batería</button>
+            <div id="battery_result" class="message-area"></div>
+        </section>
+
+        <section class="card">
+            <p class="step">Paso 2</p>
+            <h2>Registrar datos de primera vida</h2>
+            <p>Introduce datos operativos de uso. Estos datos alimentan el SoH, el árbol de decisión y el pasaporte digital.</p>
+            <div class="grid">
+                <div class="field">
+                    <label for="event_battery_id">ID de batería</label>
+                    <input id="event_battery_id" type="number" min="1" placeholder="Ejemplo: 1">
+                    <small>Se rellena automáticamente con la batería activa.</small>
+                </div>
+                <div class="field">
+                    <label for="event_date">Fecha del registro de uso</label>
+                    <input id="event_date" type="date" value="2025-01-01">
+                </div>
+                <div class="field">
+                    <label for="cycle_count">Número de ciclos acumulados</label>
+                    <input id="cycle_count" type="number" placeholder="Ejemplo: 1200" value="1200">
+                </div>
+                <div class="field">
+                    <label for="soh_percent">SoH manual si está disponible (%)</label>
+                    <input id="soh_percent" type="number" step="0.01" placeholder="Ejemplo: 86" value="86">
+                    <small>Opcional. Si después calculas SoH en Python, se guardará otro valor.</small>
+                </div>
+                <div class="field">
+                    <label for="dod_percent">Profundidad media de descarga, DoD (%)</label>
+                    <input id="dod_percent" type="number" step="0.01" placeholder="Ejemplo: 70" value="70">
+                </div>
+                <div class="field">
+                    <label for="temperature_c">Temperatura media de operación (ºC)</label>
+                    <input id="temperature_c" type="number" step="0.01" placeholder="Ejemplo: 25" value="25">
+                </div>
+                <div class="field">
+                    <label for="energy_throughput_kwh">Energía acumulada procesada (kWh)</label>
+                    <input id="energy_throughput_kwh" type="number" step="0.01" placeholder="Ejemplo: 50000" value="50000">
+                </div>
+                <div class="field">
+                    <label for="soc_mean">Estado de carga medio, SoC (0-1)</label>
+                    <input id="soc_mean" type="number" step="0.01" min="0" max="1" placeholder="Ejemplo: 0.55" value="0.55">
+                </div>
+                <div class="field">
+                    <label for="c_rate_mean">C-rate medio</label>
+                    <input id="c_rate_mean" type="number" step="0.01" placeholder="Ejemplo: 0.5" value="0.5">
+                </div>
+                <div class="field">
+                    <label for="ah_throughput">Ah throughput acumulado (Ah)</label>
+                    <input id="ah_throughput" type="number" step="0.01" placeholder="Ejemplo: 200000" value="200000">
+                </div>
+            </div>
+            <button onclick="createEvent()">Guardar datos de primera vida</button>
+            <div id="event_result" class="message-area"></div>
+        </section>
+
+        <section class="card">
+            <p class="step">Paso 3</p>
+            <h2>Registrar incidencia</h2>
+            <p>Las incidencias permiten que el filtro técnico sea más conservador antes de autorizar una segunda vida.</p>
+            <div class="grid">
+                <div class="field">
+                    <label for="incident_battery_id">ID de batería</label>
+                    <input id="incident_battery_id" type="number" min="1" placeholder="Ejemplo: 1">
+                </div>
+                <div class="field">
+                    <label for="incident_date">Fecha de la incidencia</label>
+                    <input id="incident_date" type="date" value="2025-02-01">
+                </div>
+                <div class="field">
+                    <label for="incident_type">Tipo de incidencia</label>
+                    <select id="incident_type">
+                        <option value="overheating">Sobrecalentamiento</option>
+                        <option value="deep_discharge">Descarga profunda</option>
+                        <option value="repair">Reparación</option>
+                        <option value="component_replacement">Sustitución de componente</option>
+                        <option value="critical_safety">Incidencia crítica de seguridad</option>
+                        <option value="accident">Accidente</option>
+                        <option value="bms_error">Error BMS</option>
+                    </select>
+                </div>
+                <div class="field">
+                    <label for="severity">Severidad</label>
+                    <select id="severity">
+                        <option value="low">Baja</option>
+                        <option value="medium" selected>Media</option>
+                        <option value="high">Alta</option>
+                    </select>
+                </div>
+                <div class="field">
+                    <label for="resolved">Estado de resolución</label>
+                    <select id="resolved">
+                        <option value="0">No resuelta</option>
+                        <option value="1">Resuelta</option>
+                    </select>
+                </div>
+                <div class="field">
+                    <label for="incident_description">Descripción breve</label>
+                    <input id="incident_description" placeholder="Ejemplo: evento térmico puntual registrado por BMS" value="Incidencia registrada para prueba">
+                </div>
+            </div>
+            <button onclick="createIncident()">Guardar incidencia</button>
+            <div id="incident_result" class="message-area"></div>
+        </section>
+
+        <section class="card">
+            <p class="step">Paso 4</p>
+            <h2>Calcular SoH en Python</h2>
+            <p>Modelo NMC integrado en el código. No requiere MATLAB.</p>
+            <div class="grid">
+                <div class="field">
+                    <label for="soh_battery_id">ID de batería</label>
+                    <input id="soh_battery_id" type="number" min="1" placeholder="Ejemplo: 1">
+                </div>
+                <div class="field">
+                    <label for="calculation_date">Fecha del cálculo</label>
+                    <input id="calculation_date" type="date" value="2025-03-01">
+                </div>
+                <div class="field">
+                    <label for="soh_temperature_c">Temperatura media (ºC)</label>
+                    <input id="soh_temperature_c" type="number" step="0.01" placeholder="Ejemplo: 25" value="25">
+                </div>
+                <div class="field">
+                    <label for="soh_soc_mean">SoC medio usado en el cálculo (0-1)</label>
+                    <input id="soh_soc_mean" type="number" step="0.01" min="0" max="1" placeholder="Ejemplo: 0.55" value="0.55">
+                </div>
+                <div class="field">
+                    <label for="soh_c_rate_mean">C-rate medio usado en el cálculo</label>
+                    <input id="soh_c_rate_mean" type="number" step="0.01" placeholder="Ejemplo: 0.5" value="0.5">
+                </div>
+                <div class="field">
+                    <label for="soh_ah_throughput">Ah throughput acumulado usado en el cálculo</label>
+                    <input id="soh_ah_throughput" type="number" step="0.01" placeholder="Ejemplo: 200000" value="200000">
+                </div>
+                <div class="field">
+                    <label for="time_days">Tiempo de uso considerado (días)</label>
+                    <input id="time_days" type="number" step="0.01" placeholder="Ejemplo: 1500" value="1500">
+                </div>
+            </div>
+            <button onclick="calculateSoh()">Calcular y guardar SoH</button>
+            <div id="soh_result" class="message-area"></div>
+        </section>
+
+        <section class="card highlight">
+            <p class="step">Paso 5</p>
+            <h2>Decisión técnica y verificación económica</h2>
+            <p>Primero se filtran las rutas técnicamente viables. Después, entre esas rutas, se selecciona la de mayor beneficio neto.</p>
+            <div class="button-row">
+                <button onclick="calculateEconomics()">Comparar rutas económicas</button>
+                <button onclick="calculateDecision()">Calcular destino recomendado</button>
+            </div>
+            <div id="decision_result" class="message-area"></div>
+        </section>
+
+        <section class="card">
+            <p class="step">Paso 6</p>
+            <h2>Pasaporte digital y QR</h2>
+            <p>Genera un token público y un QR que apunta a la vista HTML del pasaporte digital.</p>
+            <div class="button-row">
+                <button onclick="generatePassport()">Generar pasaporte y QR</button>
+                <button onclick="viewPassport()">Ver pasaporte por ID</button>
+            </div>
+            <div id="qr_container" class="qr-container"></div>
+            <div id="passport_result" class="message-area"></div>
+        </section>
+    </main>
+
+    <footer>
+        Prototipo académico · FastAPI + SQLite + Excel + Python · Swagger disponible en <a href="/docs">/docs</a>
+    </footer>
+
+    <script src="/static/app.js"></script>
+</body>
+</html>
